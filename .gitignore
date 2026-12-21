@@ -1,0 +1,7 @@
+
+.venv/
+__pycache__/
+*.pyc
+sentinel.db
+.env
+.vscode/

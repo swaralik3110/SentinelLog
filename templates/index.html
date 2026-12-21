@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SentinelLog | Security Dashboard</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: Arial, sans-serif;
+      }
+
+      body {
+        background: #0b1120;
+        color: #e2e8f0;
+      }
+
+      .sidebar {
+        width: 230px;
+        height: 100vh;
+        background: #111c30;
+        position: fixed;
+        padding: 30px 20px;
+      }
+
+      .logo {
+        font-size: 23px;
+        font-weight: bold;
+        color: #38bdf8;
+        margin-bottom: 45px;
+      }
+
+      .sidebar a {
+        display: block;
+        color: #94a3b8;
+        text-decoration: none;
+        padding: 14px;
+        margin-bottom: 10px;
+        border-radius: 8px;
+      }
+
+      .sidebar a.active,
+      .sidebar a:hover {
+        background: #1e3a5f;
+        color: white;
+      }
+
+      .main {
+        margin-left: 230px;
+        padding: 35px;
+      }
+
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 20px;
+        flex-wrap: wrap;
+        margin-bottom: 30px;
+      }
+
+      .header h1 {
+        font-size: 28px;
+        margin-bottom: 8px;
+      }
+
+      .header p {
+        color: #94a3b8;
+      }
+
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        flex-wrap: wrap;
+      }
+
+      .status {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #4ade80;
+        font-size: 14px;
+      }
+
+      .status-dot {
+        width: 9px;
+        height: 9px;
+        background: #4ade80;
+        border-radius: 50%;
+      }
+
+      .refresh-btn {
+        padding: 11px 18px;
+        background: #0284c7;
+        color: white;
+        border: none;
+        border-radius: 7px;
+        cursor: pointer;
+        font-size: 14px;
+      }
+
+      .refresh-btn:hover {
+        background: #0369a1;
+      }
+
+      .updated-time {
+        color: #94a3b8;
+        font-size: 12px;
+        margin-top: 8px;
+      }
+
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 20px;
+        margin-bottom: 30px;
+      }
+
+      .card {
+        background: #151f33;
+        padding: 24px;
+        border-radius: 12px;
+        border: 1px solid #263650;
+      }
+
+      .card h3 {
+        color: #94a3b8;
+        font-size: 14px;
+        margin-bottom: 15px;
+      }
+
+      .card h2 {
+        font-size: 30px;
+      }
+
+      .charts {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        margin-bottom: 30px;
+      }
+
+      .chart-box {
+        background: #151f33;
+        padding: 25px;
+        border-radius: 12px;
+        border: 1px solid #263650;
+        min-width: 0;
+      }
+
+      .chart-box h2 {
+        font-size: 18px;
+        margin-bottom: 20px;
+      }
+
+      .chart-container {
+        height: 280px;
+        position: relative;
+      }
+
+      .table-box {
+        background: #151f33;
+        padding: 25px;
+        border-radius: 12px;
+        border: 1px solid #263650;
+        overflow-x: auto;
+        margin-bottom: 30px;
+      }
+
+      .table-box h2 {
+        margin-bottom: 20px;
+        font-size: 20px;
+      }
+
+      .section-description {
+        color: #94a3b8;
+        font-size: 13px;
+        margin-top: -10px;
+        margin-bottom: 20px;
+      }
+
+      .filter-container {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+      }
+
+      .filter-container input,
+      .filter-container select {
+        padding: 12px;
+        border-radius: 7px;
+        border: 1px solid #263650;
+        background: #0b1120;
+        color: #e2e8f0;
+        outline: none;
+      }
+
+      .filter-container input {
+        flex: 1;
+        min-width: 220px;
+      }
+
+      .filter-container button {
+        padding: 12px 20px;
+        background: #0284c7;
+        color: white;
+        border: none;
+        border-radius: 7px;
+        cursor: pointer;
+      }
+
+      .filter-container button:hover {
+        background: #0369a1;
+      }
+
+      .add-ip-container {
+        background: #111c30;
+        border: 1px solid #263650;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 25px;
+      }
+
+      .add-ip-container h3 {
+        font-size: 16px;
+        margin-bottom: 8px;
+      }
+
+      .add-ip-container p {
+        color: #94a3b8;
+        font-size: 13px;
+        margin-bottom: 15px;
+      }
+
+      .add-ip-form {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .add-ip-form input {
+        flex: 1;
+        min-width: 220px;
+        padding: 12px;
+        border-radius: 7px;
+        border: 1px solid #263650;
+        background: #0b1120;
+        color: #e2e8f0;
+        outline: none;
+      }
+
+      .add-ip-form button {
+        padding: 12px 20px;
+        background: #0284c7;
+        color: white;
+        border: none;
+        border-radius: 7px;
+        cursor: pointer;
+      }
+
+      .add-ip-form button:hover {
+        background: #0369a1;
+      }
+
+      .add-ip-form button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      #addIPMessage {
+        margin-top: 12px;
+        font-size: 13px;
+        min-height: 16px;
+      }
+
+      .success-message {
+        color: #4ade80;
+      }
+
+      .error-message {
+        color: #f87171;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 650px;
+      }
+
+      th,
+      td {
+        text-align: left;
+        padding: 15px;
+        border-bottom: 1px solid #263650;
+        font-size: 14px;
+      }
+
+      th {
+        color: #38bdf8;
+      }
+
+      td {
+        color: #cbd5e1;
+      }
+
+      .severity {
+        padding: 6px 10px;
+        border-radius: 5px;
+        font-size: 12px;
+        font-weight: bold;
+      }
+
+      .high {
+        background: #7f1d1d;
+        color: #fca5a5;
+      }
+
+      .medium {
+        background: #78350f;
+        color: #fcd34d;
+      }
+
+      .low {
+        background: #14532d;
+        color: #86efac;
+      }
+
+      .ip-status {
+        padding: 6px 10px;
+        border-radius: 5px;
+        font-size: 12px;
+        font-weight: bold;
+      }
+
+      .normal {
+        background: #14532d;
+        color: #86efac;
+      }
+
+      .suspicious {
+        background: #7f1d1d;
+        color: #fca5a5;
+      }
+
+      #notification-container {
+        position: fixed;
+        top: 85px;
+        right: 25px;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .toast-notification {
+        width: 300px;
+        padding: 18px;
+        background: #1e293b;
+        color: white;
+        border-left: 5px solid #ef4444;
+        border-radius: 10px;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+        animation: slideIn 0.4s ease;
+      }
+
+      .toast-notification h4 {
+        margin: 0 0 8px;
+        color: #f87171;
+      }
+
+      .toast-notification p {
+        margin: 5px 0;
+        font-size: 13px;
+      }
+
+      @keyframes slideIn {
+        from {
+          transform: translateX(120%);
+          opacity: 0;
+        }
+        to {
+          transform: translateX(0);
+          opacity: 1;
+        }
+      }
+
+      @media (max-width: 1000px) {
+        .cards {
+          grid-template-columns: repeat(2, 1fr);
+        }
+
+        .charts {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 650px) {
+        .sidebar {
+          width: 100%;
+          height: auto;
+          position: relative;
+        }
+
+        .sidebar a {
+          display: inline-block;
+        }
+
+        .main {
+          margin-left: 0;
+          padding: 20px;
+        }
+
+        .cards {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="sidebar">
+      <div class="logo">🛡 SentinelLog</div>
+
+      <a href="/" class="active">Dashboard</a>
+      <a href="#statistics">Statistics</a>
+      <a href="#charts">Analytics</a>
+      <a href="#ip-monitoring">IP Monitoring</a>
+      <a href="#recent-alerts">Recent Alerts</a>
+    </div>
+
+    <div class="main">
+      <div class="header">
+        <div>
+          <h1>Security Dashboard</h1>
+          <p>Monitor, analyze and detect suspicious activities.</p>
+          <p class="updated-time" id="lastUpdated">Last updated: Loading...</p>
+        </div>
+
+        <div class="header-actions">
+          <div class="status">
+            <span class="status-dot"></span>
+            Dashboard Online
+          </div>
+
+          <button class="refresh-btn" id="enableNotificationsButton">
+            🔔 Enable Notifications
+          </button>
+
+          <button class="refresh-btn" id="refreshButton">
+            ↻ Refresh Dashboard
+          </button>
+        </div>
+      </div>
+
+      <!-- Statistics -->
+
+      <div class="cards" id="statistics">
+        <div class="card">
+          <h3>Total Alerts</h3>
+          <h2>{{ total_alerts }}</h2>
+        </div>
+
+        <div class="card">
+          <h3>Failed Login Alerts</h3>
+          <h2>{{ failed_logins }}</h2>
+        </div>
+
+        <div class="card">
+          <h3>Suspicious IPs</h3>
+          <h2>{{ suspicious_ips }}</h2>
+        </div>
+
+        <div class="card">
+          <h3>High Severity Alerts</h3>
+          <h2>{{ high_alerts }}</h2>
+        </div>
+      </div>
+
+      <!-- Charts -->
+
+      <div class="charts" id="charts">
+        <div class="chart-box">
+          <h2>Alert Severity Distribution</h2>
+          <div class="chart-container">
+            <canvas id="severityChart"></canvas>
+          </div>
+        </div>
+
+        <div class="chart-box">
+          <h2>Threat Detection Analysis</h2>
+          <div class="chart-container">
+            <canvas id="threatChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- IP Monitoring -->
+
+      <div class="table-box" id="ip-monitoring">
+        <h2>🌐 IP Monitoring</h2>
+
+        <p class="section-description">
+          All IP addresses observed in the configured log files.
+        </p>
+
+        <!-- Add IP Address -->
+
+        <div class="add-ip-container">
+          <h3>Add IP Address</h3>
+
+          <p>
+            Add an IP address to the sample logs and observe it in the
+            monitoring table.
+          </p>
+
+          <div class="add-ip-form">
+            <input
+              type="text"
+              id="addIPInput"
+              placeholder="Enter IP address (e.g. 192.168.1.100)"
+              autocomplete="off"
+            />
+
+            <button type="button" id="addIPButton">+ Add IP Address</button>
+          </div>
+
+          <p id="addIPMessage" aria-live="polite"></p>
+        </div>
+
+        <div class="cards" style="margin-bottom: 20px">
+          <div class="card">
+            <h3>Total Observed IPs</h3>
+            <h2 id="totalIPs">{{ total_ips }}</h2>
+          </div>
+        </div>
+
+        <div class="filter-container">
+          <input
+            type="text"
+            id="ipSearchInput"
+            placeholder="Search IP address..."
+          />
+
+          <button id="clearIPSearch">Clear</button>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>IP Address</th>
+              <th>First Seen</th>
+              <th>Last Seen</th>
+              <th>Occurrences</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+
+          <tbody id="ipTableBody">
+            {% for ip in observed_ips %}
+            <tr data-ip="{{ ip[0] }}">
+              <td>{{ ip[0] }}</td>
+              <td>{{ ip[1] }}</td>
+              <td>{{ ip[2] }}</td>
+              <td>{{ ip[3] }}</td>
+              <td>
+                <span class="ip-status {{ ip[4] | lower }}"> {{ ip[4] }} </span>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="5">No IP addresses observed yet.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+
+        <p
+          id="noIPResults"
+          style="display: none; margin-top: 15px; color: #94a3b8"
+        >
+          No matching IP address found.
+        </p>
+      </div>
+
+      <!-- Recent Alerts -->
+
+      <div class="table-box" id="recent-alerts">
+        <h2>Recent Security Alerts</h2>
+
+        <div class="filter-container">
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="Search by IP address or alert type..."
+          />
+
+          <select id="severityFilter">
+            <option value="ALL">All Severities</option>
+            <option value="HIGH">HIGH</option>
+            <option value="MEDIUM">MEDIUM</option>
+            <option value="LOW">LOW</option>
+          </select>
+
+          <button id="clearFilters">Clear</button>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Source IP</th>
+              <th>Alert Type</th>
+              <th>Severity</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+
+          <tbody id="alertsTableBody">
+            {% for alert in recent_alerts %}
+            <tr
+              data-ip="{{ alert[1] }}"
+              data-type="{{ alert[2] }}"
+              data-severity="{{ alert[3] }}"
+            >
+              <td>{{ alert[0] }}</td>
+              <td>{{ alert[1] }}</td>
+              <td>{{ alert[2] }}</td>
+              <td>
+                <span class="severity {{ alert[3] | lower }}">
+                  {{ alert[3] }}
+                </span>
+              </td>
+              <td>{{ alert[4] }}</td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="5">No alerts found.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+
+        <p
+          id="noResults"
+          style="display: none; margin-top: 15px; color: #94a3b8"
+        >
+          No matching alerts found.
+        </p>
+      </div>
+    </div>
+
+    <!-- Chart Data -->
+
+    <script id="severity-data" type="application/json">
+      {{ severity_data | tojson }}
+    </script>
+
+    <script id="threat-data" type="application/json">
+      {{ threat_data | tojson }}
+    </script>
+
+    <!-- Notification Container -->
+
+    <div
+      id="notification-container"
+      aria-live="polite"
+      data-latest-alert-id="{{ latest_alert_id }}"
+    ></div>
+
+    <!-- JavaScript -->
+
+    <script src="/static/js/script.js"></script>
+  </body>
+</html>
